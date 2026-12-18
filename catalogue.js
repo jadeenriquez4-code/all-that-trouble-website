@@ -1,0 +1,48 @@
+/* One record per book. Set the edition-specific cover, wrap, ISBN, publication date and purchase URL when final assets and details are supplied. The UI hides unavailable images and purchase options. */
+const catalogue={
+  "his-hand":{
+    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:null,wrap:null,isbn:null,release:null,purchase:null},
+    fr:{title:"Tout ce chemin pour lui tenir la main",label:"Français",front:null,wrap:null,isbn:null,release:null,purchase:null}
+  }
+};
+const textItems=[...document.querySelectorAll("[data-fr]")];
+textItems.forEach(e=>e.dataset.en=e.textContent);
+const ariaItems=[...document.querySelectorAll("[data-fr-aria]")];
+ariaItems.forEach(e=>e.dataset.enAria=e.getAttribute("aria-label"));
+const innerLinks=[...document.querySelectorAll("a[data-language-link]")];
+innerLinks.forEach(e=>e.dataset.baseHref=e.getAttribute("href"));
+let language=new URL(location.href).searchParams.get("lang")==="fr"?"fr":"en";
+function setLanguage(next,updateUrl=true){
+  language=next==="fr"?"fr":"en";
+  const fr=language==="fr";
+  document.documentElement.lang=language;
+  textItems.forEach(e=>e.textContent=e.dataset[language]);
+  ariaItems.forEach(e=>e.setAttribute("aria-label",fr?e.dataset.frAria:e.dataset.enAria));
+  const toggle=document.getElementById("lang");
+  toggle.textContent=fr?"EN":"FR";
+  toggle.setAttribute("aria-label",fr?"Afficher en anglais":"Switch to French");
+  document.querySelectorAll("[data-set-lang]").forEach(e=>e.setAttribute("aria-pressed",String(e.dataset.setLang===language)));
+  innerLinks.forEach(e=>{const url=new URL(e.dataset.baseHref,location.href);if(fr)url.searchParams.set("lang","fr");else url.searchParams.delete("lang");e.href=url.pathname+url.search+url.hash;});
+  document.querySelectorAll("[data-book]").forEach(section=>{
+    const record=catalogue[section.dataset.book]?.[language];if(!record)return;
+    section.querySelectorAll("[data-cover]").forEach(figure=>{
+      const img=figure.querySelector(".cover-image"),placeholder=figure.querySelector(".cover-placeholder");
+      placeholder.hidden=!!record.front;img.hidden=!record.front;
+      if(record.front){img.src=record.front;img.alt=fr?"Première de couverture de "+record.title:"Front cover of "+record.title;}else{img.removeAttribute("src");img.alt="";}
+      img.onerror=()=>{img.hidden=true;placeholder.hidden=false;};
+    });
+    section.querySelectorAll("[data-wrap-section]").forEach(el=>{
+      el.hidden=!record.wrap;const img=el.querySelector("img"); if(record.wrap){img.src=record.wrap;img.alt=fr?"Couverture complète de "+record.title:"Full wraparound cover of "+record.title;}else img.removeAttribute("src");
+      img.onerror=()=>el.hidden=true;
+    });
+    const label=section.querySelector("[data-edition]");if(label)label.textContent=record.label;
+    const release=section.querySelector("[data-release]");if(release)release.textContent=record.release||(fr?"À annoncer":"To be announced");
+    const isbnRow=section.querySelector("[data-isbn-row]");if(isbnRow){isbnRow.hidden=!record.isbn;isbnRow.querySelector("[data-isbn]").textContent=record.isbn||"";}
+    const purchase=section.querySelector("[data-purchase]");if(purchase){purchase.hidden=!record.purchase;if(record.purchase)purchase.href=record.purchase;else purchase.removeAttribute("href");}
+    if(section.tagName==="MAIN")document.title=record.title+" | JPM. Enriquez";
+  });
+  if(updateUrl){const url=new URL(location.href);if(fr)url.searchParams.set("lang","fr");else url.searchParams.delete("lang");history.replaceState(null,"",url.pathname+url.search+url.hash);}
+}
+document.getElementById("lang").addEventListener("click",()=>setLanguage(language==="fr"?"en":"fr"));
+document.querySelectorAll("[data-set-lang]").forEach(e=>e.addEventListener("click",()=>setLanguage(e.dataset.setLang)));
+setLanguage(language,false);
