@@ -16,6 +16,7 @@ function setLanguage(next,updateUrl=true){
   language=next==="fr"?"fr":"en";
   const fr=language==="fr";
   document.documentElement.lang=language;
+  if(!document.querySelector("main[data-book]"))document.title=(fr?"Tout ce chemin":"All That Trouble")+" | JPM. Enriquez";
   textItems.forEach(e=>e.textContent=e.dataset[language]);
   ariaItems.forEach(e=>e.setAttribute("aria-label",fr?e.dataset.frAria:e.dataset.enAria));
   const toggle=document.getElementById("lang");
