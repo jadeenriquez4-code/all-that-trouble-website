@@ -1,8 +1,8 @@
 /* One record per book. Set the edition-specific cover, wrap, ISBN, publication date and purchase URL when final assets and details are supplied. The UI hides unavailable images and purchase options. */
 const catalogue={
   "his-hand":{
-    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:null,wrap:null,isbn:null,release:null,purchase:{paperback:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/paperback/product-2myevd8.html",hardcover:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/hardcover/product-45zj5q2.html"}},
-    fr:{title:"Tout ce chemin pour lui tenir la main",label:"Français",front:null,wrap:null,isbn:null,release:null,purchase:null}
+    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:"/assets/his-hand-en-front.webp",back:"/assets/his-hand-en-back.webp",wrap:"/assets/his-hand-en-wrap.webp",isbn:null,release:null,purchase:{paperback:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/paperback/product-2myevd8.html",hardcover:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/hardcover/product-45zj5q2.html"}},
+    fr:{title:"Tout ce chemin pour lui tenir la main",label:"Français",front:"/assets/his-hand-fr-front.webp",back:"/assets/his-hand-fr-back.webp",wrap:"/assets/his-hand-fr-wrap.webp",isbn:null,release:null,purchase:null}
   }
 };
 const textItems=[...document.querySelectorAll("[data-fr]")];
@@ -29,12 +29,20 @@ function setLanguage(next,updateUrl=true){
     section.querySelectorAll("[data-cover]").forEach(figure=>{
       const img=figure.querySelector(".cover-image"),placeholder=figure.querySelector(".cover-placeholder");
       placeholder.hidden=!!record.front;img.hidden=!record.front;
-      if(record.front){img.src=record.front;img.alt=fr?"Première de couverture de "+record.title:"Front cover of "+record.title;}else{img.removeAttribute("src");img.alt="";}
       img.onerror=()=>{img.hidden=true;placeholder.hidden=false;};
+      if(record.front){img.src=record.front;img.alt=fr?"Première de couverture de "+record.title:"Front cover of "+record.title;}else{img.removeAttribute("src");img.alt="";}
     });
-    section.querySelectorAll("[data-wrap-section]").forEach(el=>{
-      el.hidden=!record.wrap;const img=el.querySelector("img"); if(record.wrap){img.src=record.wrap;img.alt=fr?"Couverture complète de "+record.title:"Full wraparound cover of "+record.title;}else img.removeAttribute("src");
-      img.onerror=()=>el.hidden=true;
+    section.querySelectorAll("[data-gallery]").forEach(el=>{
+      el.hidden=!record.back&&!record.wrap;
+      el.querySelectorAll("[data-gallery-image]").forEach(figure=>{
+        const kind=figure.dataset.galleryImage,src=record[kind],img=figure.querySelector("img"),link=figure.querySelector("a");
+        figure.hidden=!src;
+        if(src){
+          img.alt=(kind==="back"?(fr?"Quatrième de couverture de ":"Back cover of "):(fr?"Couverture complète de ":"Full wraparound cover of "))+record.title;
+          link.href=src;link.setAttribute("aria-label",img.alt+(fr?" — ouvrir en grand":" — open full size"));
+          img.onerror=()=>figure.hidden=true;img.src=src;
+        }else{img.removeAttribute("src");link.removeAttribute("href");}
+      });
     });
     const label=section.querySelector("[data-edition]");if(label)label.textContent=record.label;
     const release=section.querySelector("[data-release]");if(release)release.textContent=record.release||"";
@@ -50,3 +58,4 @@ function setLanguage(next,updateUrl=true){
 document.getElementById("lang").addEventListener("click",()=>setLanguage(language==="fr"?"en":"fr"));
 document.querySelectorAll("[data-set-lang]").forEach(e=>e.addEventListener("click",()=>setLanguage(e.dataset.setLang)));
 setLanguage(language,false);
+
