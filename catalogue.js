@@ -1,7 +1,7 @@
 /* One record per book. Set the edition-specific cover, wrap, ISBN, publication date and purchase URL when final assets and details are supplied. The UI hides unavailable images and purchase options. */
 const catalogue={
   "his-hand":{
-    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:null,wrap:null,isbn:null,release:null,purchase:null},
+    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:null,wrap:null,isbn:null,release:null,purchase:{paperback:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/paperback/product-2myevd8.html",hardcover:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/hardcover/product-45zj5q2.html"}},
     fr:{title:"Tout ce chemin pour lui tenir la main",label:"Français",front:null,wrap:null,isbn:null,release:null,purchase:null}
   }
 };
@@ -37,9 +37,12 @@ function setLanguage(next,updateUrl=true){
       img.onerror=()=>el.hidden=true;
     });
     const label=section.querySelector("[data-edition]");if(label)label.textContent=record.label;
-    const release=section.querySelector("[data-release]");if(release)release.textContent=record.release||(fr?"À annoncer":"To be announced");
+    const release=section.querySelector("[data-release]");if(release)release.textContent=record.release||"";
+    const releaseRow=section.querySelector("[data-release-row]");if(releaseRow)releaseRow.hidden=!record.release;
+    const availability=section.querySelector("[data-availability]");if(availability)availability.textContent=record.purchase?(fr?"Broché et relié sur Lulu":"Paperback and hardcover on Lulu"):(fr?"À venir":"Forthcoming");
     const isbnRow=section.querySelector("[data-isbn-row]");if(isbnRow){isbnRow.hidden=!record.isbn;isbnRow.querySelector("[data-isbn]").textContent=record.isbn||"";}
-    const purchase=section.querySelector("[data-purchase]");if(purchase){purchase.hidden=!record.purchase;if(record.purchase)purchase.href=record.purchase;else purchase.removeAttribute("href");}
+    section.querySelectorAll("[data-purchase]").forEach(purchase=>{const url=record.purchase?.[purchase.dataset.purchase];purchase.hidden=!url;if(url)purchase.href=url;else purchase.removeAttribute("href");});
+    section.querySelectorAll("[data-purchase-options]").forEach(el=>el.hidden=!record.purchase||!Object.values(record.purchase).some(Boolean));
     if(section.tagName==="MAIN")document.title=record.title+" | JPM. Enriquez";
   });
   if(updateUrl){const url=new URL(location.href);if(fr)url.searchParams.set("lang","fr");else url.searchParams.delete("lang");history.replaceState(null,"",url.pathname+url.search+url.hash);}
