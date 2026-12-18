@@ -1,7 +1,7 @@
 /* One record per book. Set the edition-specific cover, wrap, ISBN, publication date and purchase URL when final assets and details are supplied. The UI hides unavailable images and purchase options. */
 const catalogue={
   "his-hand":{
-    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:"/assets/his-hand-en-front.webp",back:"/assets/his-hand-en-back.webp",wrap:"/assets/his-hand-en-wrap.webp",isbn:null,release:null,purchase:{paperback:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/paperback/product-2myevd8.html",hardcover:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/hardcover/product-45zj5q2.html"}},
+    en:{title:"All That Trouble Just to Hold His Hand",label:"English",front:"/assets/his-hand-en-front.webp",back:"/assets/his-hand-en-back.webp",wrap:"/assets/his-hand-en-wrap.webp",isbn:null,release:null,purchase:{paperback:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/paperback/product-2myevd8.html",hardcover:"https://www.lulu.com/shop/jade-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/hardcover/product-45zj5q2.html",ebook:"https://www.lulu.com/shop/jpm-enriquez-and-alejandra-laria-aleaga/all-that-trouble-just-to-hold-his-hand/ebook/product-kvqj955.html"}},
     fr:{title:"Tout ce chemin pour lui tenir la main",label:"Français",front:"/assets/his-hand-fr-front.webp",back:"/assets/his-hand-fr-back.webp",wrap:"/assets/his-hand-fr-wrap.webp",isbn:null,release:null,purchase:null}
   }
 };
@@ -47,7 +47,7 @@ function setLanguage(next,updateUrl=true){
     const label=section.querySelector("[data-edition]");if(label)label.textContent=record.label;
     const release=section.querySelector("[data-release]");if(release)release.textContent=record.release||"";
     const releaseRow=section.querySelector("[data-release-row]");if(releaseRow)releaseRow.hidden=!record.release;
-    const availability=section.querySelector("[data-availability]");if(availability)availability.textContent=record.purchase?(fr?"Broché et relié sur Lulu":"Paperback and hardcover on Lulu"):(fr?"À venir":"Forthcoming");
+    const availability=section.querySelector("[data-availability]");if(availability){const formats=Object.keys(record.purchase||{}).filter(kind=>record.purchase[kind]).map(kind=>({paperback:fr?"Broché":"Paperback",hardcover:fr?"relié":"hardcover",ebook:fr?"livre numérique":"eBook"})[kind]).filter(Boolean);availability.textContent=formats.length?new Intl.ListFormat(fr?"fr-CA":"en",{style:"long",type:"conjunction"}).format(formats)+(fr?" sur Lulu":" on Lulu"):(fr?"À venir":"Forthcoming");}
     const isbnRow=section.querySelector("[data-isbn-row]");if(isbnRow){isbnRow.hidden=!record.isbn;isbnRow.querySelector("[data-isbn]").textContent=record.isbn||"";}
     section.querySelectorAll("[data-purchase]").forEach(purchase=>{const url=record.purchase?.[purchase.dataset.purchase];purchase.hidden=!url;if(url)purchase.href=url;else purchase.removeAttribute("href");});
     section.querySelectorAll("[data-purchase-options]").forEach(el=>el.hidden=!record.purchase||!Object.values(record.purchase).some(Boolean));
