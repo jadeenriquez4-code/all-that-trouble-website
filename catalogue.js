@@ -59,3 +59,43 @@ document.getElementById("lang").addEventListener("click",()=>setLanguage(languag
 document.querySelectorAll("[data-set-lang]").forEach(e=>e.addEventListener("click",()=>setLanguage(e.dataset.setLang)));
 setLanguage(language,false);
 
+
+/* Native swipe scrolling, keyboard navigation and accessible controls. */
+document.querySelectorAll("[data-excerpts]").forEach(carousel=>{
+  const track=carousel.querySelector(".excerpt-track");
+  const slides=[...track.querySelectorAll(".excerpt-slide")];
+  const controls=carousel.querySelector(".excerpt-controls");
+  const prev=carousel.querySelector("[data-excerpt-prev]");
+  const next=carousel.querySelector("[data-excerpt-next]");
+  const dots=[...carousel.querySelectorAll("[data-excerpt-index]")];
+  const status=carousel.querySelector("[data-excerpt-status]");
+  let active=0;
+  const sync=(index)=>{
+    active=Math.max(0,Math.min(slides.length-1,index));
+    prev.disabled=active===0;
+    next.disabled=active===slides.length-1;
+    dots.forEach((dot,i)=>{if(i===active)dot.setAttribute("aria-current","true");else dot.removeAttribute("aria-current");});
+    const value=(active+1)+" / "+slides.length;
+    if(status.textContent!==value)status.textContent=value;
+  };
+  const go=(index)=>{
+    const target=Math.max(0,Math.min(slides.length-1,index));
+    // Set the target immediately so rapid repeated clicks work, then reconcile with actual scrolling.
+    sync(target);
+    track.scrollTo({left:slides[target].offsetLeft,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  };
+  let timer;
+  track.addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(()=>{sync(Math.round(track.scrollLeft/Math.max(1,track.clientWidth)));},120);},{passive:true});
+  prev.addEventListener("click",()=>go(active-1));
+  next.addEventListener("click",()=>go(active+1));
+  dots.forEach(dot=>dot.addEventListener("click",()=>go(Number(dot.dataset.excerptIndex))));
+  track.addEventListener("keydown",event=>{
+    if(event.key==="ArrowLeft"||event.key==="ArrowRight"||event.key==="Home"||event.key==="End"){
+      event.preventDefault();
+      go(event.key==="Home"?0:event.key==="End"?slides.length-1:active+(event.key==="ArrowRight"?1:-1));
+    }
+  });
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{track.scrollLeft=slides[active].offsetLeft;}).observe(track);
+  controls.hidden=false;
+  sync(0);
+});
